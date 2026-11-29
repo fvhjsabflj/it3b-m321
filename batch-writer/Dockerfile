@@ -1,13 +1,13 @@
-# Stage 1: Build
-FROM maven:3.9.6-eclipse-temurin-21-alpine AS build
+# Stage 1: Build des batch-writer mit Maven und JDK 21
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
-COPY pom.xml .
-COPY batch-writer/pom.xml batch-writer/
-COPY batch-writer/src batch-writer/src
-RUN mvn clean package -pl batch-writer -DskipTests
+COPY batch-writer/pom.xml ./pom.xml
+RUN mvn dependency:go-offline -B
+COPY batch-writer/src ./src
+RUN mvn clean package -DskipTests -B
 
-# Stage 2: Run
+# Stage 2: Schlankes Laufzeit-Image nur mit JRE 21
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-COPY --from=build /app/batch-writer/target/*.jar app.jar
+COPY --from=build /app/target/*.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]

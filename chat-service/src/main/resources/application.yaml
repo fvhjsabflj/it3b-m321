@@ -1,0 +1,34 @@
+server:
+  port: 8080
+  # Beendet beim Skalieren/Stoppen offene Verbindungen sauber, damit RabbitMQ
+  # die exklusive Instanz-Queue sofort loescht (Szenario S4).
+  shutdown: graceful
+
+spring:
+  application:
+    name: chat-service
+
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:rabbitmq}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    # Kurzer Heartbeat erkennt auch abrupt beendete Instanzen innerhalb von 20s (< 30s in S4).
+    requested-heartbeat: 10
+
+live:
+  queue:
+    # 980 ready + 20 unacked (Prefetch) <= 1000 Nachrichten gesamt in einer pausierten Queue (S6).
+    max-length: ${LIVE_QUEUE_MAX_LENGTH:980}
+    prefetch: ${LIVE_QUEUE_PREFETCH:20}
+    ttl-ms: ${LIVE_QUEUE_TTL_MS:30000}
+  history:
+    # Ringpuffer pro Raum fuer lueckenlose Nachlieferung via Last-Event-ID (S7).
+    max-size: ${LIVE_HISTORY_SIZE:2000}
+
+logging:
+  level:
+    ch.pritz.chatservice: INFO

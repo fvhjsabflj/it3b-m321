@@ -1,46 +1,31 @@
-<<<<<<< HEAD
-### IntelliJ IDEA ###
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
-.kotlin
-
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
-.vscode/
-
-### Mac OS ###
-.DS_Store
-=======
-# Maven
+# Maven Build-Artefakte
 target/
 
-# IntelliJ
+# Lokale Umgebungsvariablen (niemals committen - Szenario S8)
+.env
+.env.*
+!.env.example
+
+# IntelliJ IDEA (benutzerspezifische Dateien und generierte Projektdateien)
 .idea/
 *.iml
+*.ipr
+*.iws
 out/
 
-# macOS
-.DS_Store
+# Eclipse / VS Code / NetBeans
+.classpath
+.project
+.settings/
+.vscode/
+bin/
+nbproject/
 
-# Browser-Automation
+# Betriebssystem und Werkzeuge
+.DS_Store
+Thumbs.db
 .playwright-mcp/
->>>>>>> 0793dda8b1567089f51e7066d78a7aca9cade43e
+
+# grill-me (Geheimnisse und lokale Protokolle niemals committen)
+.grill/
+docs/grill-protokoll-*.md

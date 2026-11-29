@@ -1,10 +1,11 @@
 package ch.pritz.batchwriter;
 
-import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Datenuebertragungsobjekt fuer eine Chat-Nachricht aus RabbitMQ.
+ * Datenuebertragungsobjekt fuer eine Chat-Nachricht aus der Queue chat.persist.
+ * Bildet exakt den JSON-Vertrag des chat-service ab (id, roomId, sender, text, sentAt).
  */
 public class MessageDto {
 
@@ -12,24 +13,24 @@ public class MessageDto {
     private UUID roomId;
     private String sender;
     private String text;
-    private OffsetDateTime sentAt;
+    private Instant sentAt;
 
     /**
-     * Standardkonstruktor fuer Jackson Deserialisierung.
+     * Leerer Standardkonstruktor, damit Jackson eingehendes JSON in ein Objekt wandeln kann.
      */
     public MessageDto() {
     }
 
     /**
-     * Konstruktor mit allen Feldern.
+     * Erstellt eine vollstaendige Chat-Nachricht mit allen Feldern des Vertrags.
      *
-     * @param id Eindeutige Nachrichten-ID
-     * @param roomId ID des Chat-Raums
-     * @param sender Absender der Nachricht
-     * @param text Inhalt der Nachricht
-     * @param sentAt Sendezeitpunkt
+     * @param id     eindeutige Nachrichten-ID, vom chat-service vergeben
+     * @param roomId ID des Ziel-Chat-Raums
+     * @param sender Benutzername des Absenders
+     * @param text   Inhalt der Nachricht
+     * @param sentAt Sendezeitpunkt in UTC (ISO-8601)
      */
-    public MessageDto(UUID id, UUID roomId, String sender, String text, OffsetDateTime sentAt) {
+    public MessageDto(UUID id, UUID roomId, String sender, String text, Instant sentAt) {
         this.id = id;
         this.roomId = roomId;
         this.sender = sender;
@@ -38,92 +39,92 @@ public class MessageDto {
     }
 
     /**
-     * Gibt die Nachrichten-ID zurueck.
+     * Gibt die eindeutige Nachrichten-ID zurueck, die als Primaerschluessel in PostgreSQL dient.
      *
-     * @return id
+     * @return die Nachrichten-ID
      */
     public UUID getId() {
         return id;
     }
 
     /**
-     * Setzt die Nachrichten-ID.
+     * Setzt die eindeutige Nachrichten-ID der Chat-Nachricht.
      *
-     * @param id Nachrichten-ID
+     * @param id die zu setzende Nachrichten-ID
      */
     public void setId(UUID id) {
         this.id = id;
     }
 
     /**
-     * Gibt die Raum-ID zurueck.
+     * Gibt die Raum-ID zurueck, zu der diese Nachricht gehoert.
      *
-     * @return roomId
+     * @return die Raum-ID
      */
     public UUID getRoomId() {
         return roomId;
     }
 
     /**
-     * Setzt die Raum-ID.
+     * Setzt die Raum-ID der Chat-Nachricht.
      *
-     * @param roomId Raum-ID
+     * @param roomId die zu setzende Raum-ID
      */
     public void setRoomId(UUID roomId) {
         this.roomId = roomId;
     }
 
     /**
-     * Gibt den Absender zurueck.
+     * Gibt den Benutzernamen des Absenders zurueck.
      *
-     * @return sender
+     * @return der Absendername
      */
     public String getSender() {
         return sender;
     }
 
     /**
-     * Setzt den Absender.
+     * Setzt den Benutzernamen des Absenders.
      *
-     * @param sender Absender
+     * @param sender der zu setzende Absendername
      */
     public void setSender(String sender) {
         this.sender = sender;
     }
 
     /**
-     * Gibt den Nachrichtentext zurueck.
+     * Gibt den eigentlichen Textinhalt der Nachricht zurueck.
      *
-     * @return text
+     * @return der Nachrichtentext
      */
     public String getText() {
         return text;
     }
 
     /**
-     * Setzt den Nachrichtentext.
+     * Setzt den Textinhalt der Nachricht.
      *
-     * @param text Nachrichtentext
+     * @param text der zu setzende Nachrichtentext
      */
     public void setText(String text) {
         this.text = text;
     }
 
     /**
-     * Gibt den Sendezeitpunkt zurueck.
+     * Gibt den vom chat-service gesetzten Sendezeitpunkt zurueck.
      *
-     * @return sentAt
+     * @return der Sendezeitpunkt als Instant
      */
-    public OffsetDateTime getSentAt() {
+    public Instant getSentAt() {
         return sentAt;
     }
 
     /**
-     * Setzt den Sendezeitpunkt.
+     * Setzt den Sendezeitpunkt der Nachricht.
      *
-     * @param sentAt Sendezeitpunkt
+     * @param sentAt der zu setzende Sendezeitpunkt
      */
-    public void setSentAt(OffsetDateTime sentAt) {
+    public void setSentAt(Instant sentAt) {
         this.sentAt = sentAt;
     }
 }

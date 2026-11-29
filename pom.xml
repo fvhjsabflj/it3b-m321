@@ -9,8 +9,10 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>pritz</name>
+    <description>Multi-Modul-Projekt fuer die Chat-App (M321: batch-writer und chat-service)</description>
 
     <modules>
         <module>batch-writer</module>
+        <module>chat-service</module>
     </modules>
 </project>

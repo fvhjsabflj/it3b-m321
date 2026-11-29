@@ -1,22 +1,36 @@
-server:
-  port: 8080
-
 spring:
   application:
     name: batch-writer
 
+  lifecycle:
+    # Wartet beim Herunterfahren, bis laufende Batches sauber committed sind.
+    timeout-per-shutdown-phase: 15s
+
   datasource:
+    # reWriteBatchedInserts=true sorgt dafuer, dass der PostgreSQL-Treiber
+    # Batch-Inserts wirklich als Multi-Row-INSERT ueber die Leitung schickt.
     url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:postgres}:5432/${POSTGRES_DB:chat}?reWriteBatchedInserts=true
     username: ${POSTGRES_USER:chat}
     password: ${POSTGRES_PASSWORD:chat}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Startet auch dann, wenn Postgres kurz nicht erreichbar ist, und meldet Fehler zuegig.
+      initialization-fail-timeout: -1
+      connection-timeout: 5000
+      maximum-pool-size: 10
 
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:rabbitmq}
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    requested-heartbeat: 10
 
 batch:
   size: ${BATCH_SIZE:500}
   timeout-ms: ${BATCH_TIMEOUT_MS:200}
+  retry-delay-ms: ${BATCH_RETRY_DELAY_MS:2000}
+
+logging:
+  level:
+    ch.pritz.batchwriter: INFO
