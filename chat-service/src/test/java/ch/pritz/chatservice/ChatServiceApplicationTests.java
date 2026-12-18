@@ -58,7 +58,7 @@ public class ChatServiceApplicationTests {
         publishService = new MessagePublishService(recordingRabbit);
         roomStreamRegistry = new RoomStreamRegistry(2000);
 
-        MessageController messageController = new MessageController(publishService);
+        MessageController messageController = new MessageController(publishService, null, roomStreamRegistry);
         ChatStreamController streamController = new ChatStreamController(roomStreamRegistry);
         mockMvc = MockMvcBuilders.standaloneSetup(messageController, streamController).build();
     }
@@ -406,6 +406,36 @@ public class ChatServiceApplicationTests {
         assertTrue(body.contains("\"text\":\"Zweite\""), "SSE-Event muss die Nachricht als JSON in data: enthalten.");
         assertFalse(body.contains(first.getId().toString()),
                 "Die Nachricht der Last-Event-ID selbst darf nicht erneut gesendet werden.");
+    }
+
+    /**
+     * Prueft GET /api/messages (Abgabe 3): liefert den Verlauf eines Raums chronologisch
+     * ohne Duplikate und lehnt ein ungueltiges limit mit 400 Bad Request ab.
+     *
+     * @throws Exception bei MockMvc-Fehlern
+     */
+    @Test
+    public void getMessagesReturnsChronologicalRoomHistoryAndValidatesLimit() throws Exception {
+        UUID roomId = UUID.randomUUID();
+        MessageDto first = new MessageDto(
+                UUID.randomUUID(), roomId, "alice", "Erste Nachricht", Instant.parse("2026-12-17T10:00:00Z"));
+        MessageDto second = new MessageDto(
+                UUID.randomUUID(), roomId, "bob", "Zweite Nachricht", Instant.parse("2026-12-17T10:00:05Z"));
+
+        roomStreamRegistry.broadcastMessage(first);
+        roomStreamRegistry.broadcastMessage(second);
+
+        mockMvc.perform(get("/api/messages")
+                        .param("roomId", roomId.toString())
+                        .param("limit", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(first.getId().toString()))
+                .andExpect(jsonPath("$[1].id").value(second.getId().toString()));
+
+        mockMvc.perform(get("/api/messages")
+                        .param("roomId", roomId.toString())
+                        .param("limit", "0"))
+                .andExpect(status().isBadRequest());
     }
 
     /**

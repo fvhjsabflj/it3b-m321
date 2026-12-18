@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nachrichten – Chat-App (M321)</title>
+    <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+    <!-- Hauptcontainer: Minimalistisches 2-Spalten-Layout -->
+    <div class="app-shell">
+
+        <!-- ========================================================= -->
+        <!-- 1. LINKE SEITENLEISTE (RAUM-LISTE, PROFIL & DESIGN)       -->
+        <!-- ========================================================= -->
+        <aside id="sidebar" class="sidebar">
+
+            <!-- Kopfzeile der Seitenleiste -->
+            <header class="sidebar-header">
+                <h1 class="app-title">Nachrichten</h1>
+
+                <div class="header-actions">
+                    <!-- Button: Design, Farbschablonen & Verbindung optimieren -->
+                    <button id="design-btn" type="button" class="icon-btn" title="Design, Farben & Verbindung" aria-label="Design und Farben anpassen">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z" />
+                        </svg>
+                    </button>
+
+                    <!-- Button: Neuen Raum erstellen oder beitreten -->
+                    <button id="new-room-btn" type="button" class="icon-btn" title="Neuer Raum / Raum beitreten" aria-label="Neuer Raum">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                        </svg>
+                    </button>
+
+                    <!-- Button: Hell-/Dunkelmodus umschalten -->
+                    <button id="theme-toggle-btn" type="button" class="icon-btn" title="Hell-/Dunkelmodus wechseln" aria-label="Hell- oder Dunkelmodus umschalten">
+                        <svg id="icon-moon" class="theme-icon-light" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                        </svg>
+                        <svg id="icon-sun" class="theme-icon-dark" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Eigenes Profil: klickbarer Avatar + fester Accountname + Abmelden-Button -->
+            <div class="sender-bar">
+                <button id="profile-avatar-btn" type="button" class="profile-avatar-btn" title="Profilbild oder Symbol ändern" aria-label="Profilbild ändern">
+                    <span id="profile-avatar-display" class="avatar avatar-sm avatar-blue">?</span>
+                </button>
+                <div class="account-info">
+                    <span id="current-username" class="account-username">Nicht angemeldet</span>
+                    <span id="account-role" class="account-role">Bitte anmelden</span>
+                </div>
+                <button id="logout-btn" type="button" class="icon-btn" title="Abmelden / Account wechseln" aria-label="Abmelden">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Suchfeld fuer Raeume -->
+            <div class="search-bar">
+                <div class="search-wrapper">
+                    <span class="search-icon" aria-hidden="true">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                        </svg>
+                    </span>
+                    <input id="search-input" type="text" class="text-input search-input" placeholder="Räume durchsuchen..." autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Scrollbare Raumliste -->
+            <nav id="room-list" class="room-list" aria-label="Chat-Räume">
+                <!-- Wird dynamisch per JavaScript mit textContent befuellt -->
+            </nav>
+        </aside>
+
+        <!-- ========================================================= -->
+        <!-- 2. HAUPTBEREICH (AKTIVER CHAT-RAUM)                       -->
+        <!-- ========================================================= -->
+        <main id="chat-main" class="chat-main">
+
+            <!-- Kopfzeile des aktiven Raums -->
+            <header class="chat-header">
+                <div class="chat-header-left">
+                    <!-- Zurueck-Button (nur auf schmalen Bildschirmen sichtbar) -->
+                    <button id="back-to-list-btn" type="button" class="icon-btn mobile-only" aria-label="Zurück zur Übersicht">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                        </svg>
+                    </button>
+
+                    <!-- Avatar des aktiven Raums -->
+                    <div class="avatar-wrap">
+                        <div id="active-avatar" class="avatar avatar-blue">AL</div>
+                        <span id="connection-dot" class="status-dot status-connecting" title="Verbindungsstatus"></span>
+                    </div>
+
+                    <!-- Raumname und Live-Status -->
+                    <div class="header-meta">
+                        <h2 id="active-room-name" class="active-room-name">Allgemein</h2>
+                        <p id="connection-status" class="connection-status">Verbinde...</p>
+                    </div>
+                </div>
+
+                <!-- Dezente Aktionen: Neu verbinden, Raum-ID kopieren & Info -->
+                <div class="header-actions">
+                    <button id="reconnect-btn" type="button" class="icon-btn" title="Verbindung neu aufbauen" aria-label="Verbindung neu aufbauen">
+                        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                    </button>
+                    <button id="copy-room-id-btn" type="button" class="icon-btn" title="Raum-ID kopieren" aria-label="Raum-ID kopieren">
+                        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                        </svg>
+                    </button>
+                    <button id="info-btn" type="button" class="icon-btn" title="Rauminfo" aria-label="Rauminfo">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Nachrichtenverlauf -->
+            <div id="messages-container" class="messages-container" aria-live="polite">
+                <div id="messages-list" class="messages-list">
+                    <!-- Wird dynamisch ueber createElement + textContent (XSS-sicher) befuellt -->
+                </div>
+            </div>
+
+            <!-- Fehlermeldung bei fehlgeschlagenem Senden (S7) -->
+            <div id="send-error-banner" class="error-banner hidden" role="alert">
+                <span id="send-error-text"></span>
+            </div>
+
+            <!-- Eingabebereich unten -->
+            <footer class="chat-footer">
+                <form id="message-form" class="message-form">
+                    <input id="message-input" type="text" class="text-input message-input" placeholder="Nachricht schreiben..." autocomplete="off">
+                    <button id="send-btn" type="submit" class="send-btn" aria-label="Nachricht senden">
+                        <span class="send-btn-label">Senden</span>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                        </svg>
+                    </button>
+                </form>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: DESIGN, FARBSCHABLONEN & OPTIMIERUNG             -->
+    <!-- ========================================================= -->
+    <div id="design-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="design-modal-title">
+        <div class="modal-card modal-card-wide">
+            <div class="modal-header">
+                <h3 id="design-modal-title" class="modal-title">Design, Farben &amp; Verbindung</h3>
+                <button id="close-design-btn" type="button" class="icon-btn" aria-label="Schliessen">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="design-sections">
+                <!-- Farbschablonen-Vorlagen -->
+                <div class="form-group">
+                    <span class="field-label">Farbschablonen-Vorlagen</span>
+                    <div id="theme-presets" class="preset-grid">
+                        <!-- Wird per JavaScript befuellt -->
+                    </div>
+                </div>
+
+                <!-- Eigene Farbschablone -->
+                <div class="form-group">
+                    <span class="field-label">Eigene Farbschablone</span>
+                    <div class="color-picker-grid">
+                        <label class="color-field">
+                            <span>Akzent &amp; Buttons</span>
+                            <input id="color-accent" type="color" value="#2563eb">
+                        </label>
+                        <label class="color-field">
+                            <span>Eigene Blase</span>
+                            <input id="color-own-bubble" type="color" value="#2563eb">
+                        </label>
+                        <label class="color-field">
+                            <span>Fremde Blase</span>
+                            <input id="color-other-bubble" type="color" value="#f1f5f9">
+                        </label>
+                        <label class="color-field">
+                            <span>Chat-Hintergrund</span>
+                            <input id="color-chat-bg" type="color" value="#f8fafc">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Ansicht optimieren -->
+                <div class="form-group">
+                    <span class="field-label">Ansicht optimieren</span>
+                    <div class="opt-row">
+                        <label class="opt-control">
+                            <span>Schriftgrösse</span>
+                            <select id="select-font-size" class="text-input compact-input">
+                                <option value="small">Klein (13 px)</option>
+                                <option value="normal" selected>Normal (14 px)</option>
+                                <option value="large">Gross (16 px)</option>
+                            </select>
+                        </label>
+                        <label class="opt-control">
+                            <span>Abstände</span>
+                            <select id="select-density" class="text-input compact-input">
+                                <option value="normal" selected>Normal</option>
+                                <option value="compact">Kompakt</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-actions modal-actions-split">
+                    <button id="reset-design-btn" type="button" class="btn-secondary">Standard wiederherstellen</button>
+                    <button id="done-design-btn" type="button" class="btn-primary">Fertig</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: PROFILBILD / SYMBOL AENDERN                      -->
+    <!-- ========================================================= -->
+    <div id="avatar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+        <div class="modal-card modal-card-wide">
+            <div class="modal-header">
+                <h3 id="avatar-modal-title" class="modal-title">Profilbild &amp; Symbol wählen</h3>
+                <button id="close-avatar-btn" type="button" class="icon-btn" aria-label="Schliessen">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="design-sections">
+                <!-- Vorschau -->
+                <div class="avatar-preview-row">
+                    <div id="avatar-modal-preview" class="avatar avatar-lg avatar-blue">G</div>
+                    <div class="avatar-preview-hint">
+                        <strong>Aktuelles Profilbild</strong>
+                        <p>Wird lokal im Browser gespeichert (leichtgewichtig, ohne Datenbank-Last).</p>
+                    </div>
+                </div>
+
+                <!-- Leichtgewichtige Symbole -->
+                <div class="form-group">
+                    <span class="field-label">Symbole (schnell &amp; ressourcenschonend)</span>
+                    <div id="symbol-grid" class="symbol-grid">
+                        <!-- Wird per JavaScript befuellt -->
+                    </div>
+                </div>
+
+                <!-- Eigenes Bild hochladen (automatisch auf 96x96 px komprimiert) -->
+                <div class="form-group">
+                    <span class="field-label">Eigenes Bild (wird automatisch auf 96×96 px optimiert)</span>
+                    <div class="upload-row">
+                        <label for="avatar-file-input" class="btn-secondary upload-label">Bild auswählen...</label>
+                        <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
+                        <button id="avatar-initials-btn" type="button" class="btn-secondary">Initialen nutzen</button>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="done-avatar-btn" type="button" class="btn-primary">Übernehmen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: NEUER RAUM / RAUM BEITRETEN                      -->
+    <!-- ========================================================= -->
+    <div id="new-room-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title">Neuer Raum / Beitreten</h3>
+                <button id="close-modal-btn" type="button" class="icon-btn" aria-label="Schliessen">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="new-room-form" class="modal-form">
+                <div class="form-group">
+                    <label for="new-room-name" class="field-label">Raumname</label>
+                    <input id="new-room-name" type="text" class="text-input modal-input" required maxlength="60" placeholder="z. B. Team Projekt" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="new-room-id" class="field-label">Raum-UUID (optional, fuer bestehenden Raum)</label>
+                    <input id="new-room-id" type="text" class="text-input modal-input" placeholder="leer lassen fuer neue UUID" autocomplete="off">
+                </div>
+                <div class="modal-actions">
+                    <button id="cancel-modal-btn" type="button" class="btn-secondary">Abbrechen</button>
+                    <button type="submit" class="btn-primary">Öffnen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LOGIN-OVERLAY (EINFACHES LOKALES LOGIN / ACCOUNT-WECHSEL) -->
+    <!-- ========================================================= -->
+    <div id="login-overlay" class="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="login-logo" aria-hidden="true">💬</div>
+                <h2 id="login-title" class="login-title">Anmelden</h2>
+                <p class="login-subtitle">Melde dich mit deinem Benutzernamen an, um am Chat teilzunehmen.</p>
+            </div>
+
+            <div class="login-tabs" role="tablist">
+                <button id="tab-login-btn" type="button" class="login-tab active" role="tab" aria-selected="true">Anmelden</button>
+                <button id="tab-register-btn" type="button" class="login-tab" role="tab" aria-selected="false">Account erstellen</button>
+            </div>
+
+            <form id="login-form" class="modal-form">
+                <div class="form-group">
+                    <label for="login-username" class="field-label">Benutzername</label>
+                    <input id="login-username" type="text" class="text-input modal-input" required maxlength="40" placeholder="z. B. pizzi" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="login-password" class="field-label">Passwort (optional)</label>
+                    <input id="login-password" type="password" class="text-input modal-input" maxlength="60" placeholder="Optional für eigenen Account" autocomplete="current-password">
+                </div>
+                <p id="login-error" class="login-error hidden" role="alert"></p>
+                <button id="login-submit-btn" type="submit" class="btn-primary login-submit-btn">Anmelden</button>
+            </form>
+
+            <div id="saved-accounts-section" class="saved-accounts hidden">
+                <span class="field-label">Gespeicherte Accounts (Klick zum Ausfüllen)</span>
+                <div id="saved-accounts-list" class="saved-accounts-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dezente Toast-Benachrichtigung -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <span id="toast-message"></span>
+    </div>
+
+    <script src="app.js?v=5"></script>
+</body>
+</html>

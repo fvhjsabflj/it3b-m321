@@ -11,6 +11,19 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 10s
 
+  datasource:
+    # Nur fuer lesende Verlaufsabfragen (GET /api/messages) und Last-Event-ID-Fallback nach Neustart.
+    # Der chat-service schreibt selbst NIEMALS in PostgreSQL.
+    url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:postgres}:5432/${POSTGRES_DB:chat}
+    username: ${POSTGRES_USER:chat}
+    password: ${POSTGRES_PASSWORD:chat}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Startet und laeuft auch ohne laufendes PostgreSQL weiter (Bewertung 2 S5).
+      initialization-fail-timeout: -1
+      connection-timeout: 1500
+      maximum-pool-size: 5
+
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:rabbitmq}
     port: ${SPRING_RABBITMQ_PORT:5672}

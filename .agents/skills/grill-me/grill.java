@@ -7,15 +7,14 @@
 // Der Token steht nur in .grill/session.json und wird nie ausgegeben.
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -83,7 +82,7 @@ public class grill {
         try {
             abgabe = Integer.parseInt(args[2]);
         } catch (NumberFormatException e) {
-            throw new GrillFehler("BEFEHL", "Die Abgabe muss eine Zahl sein (1 oder 2).");
+            throw new GrillFehler("BEFEHL", "Die Abgabe muss eine Zahl sein (1, 2, 3 für Abgabe 2.1 oder 4 für Abgabe 3).");
         }
         boolean probe = false;
         String werkzeug = "claude-code";
@@ -280,10 +279,24 @@ public class grill {
         return Path.of(git(Path.of("").toAbsolutePath(), "rev-parse", "--show-toplevel"));
     }
 
-    // Commit des Tags bewertung-<n>, sonst HEAD.
+    // Name des Tags, der zur Abgabe gehört. Abgabe 2.1 heisst auf dem Server 3, prüft aber
+    // denselben Code wie Abgabe 2, also gehört zu ihr ebenfalls der Tag bewertung-2.
+    // Deshalb ist ab dort alles um eins verschoben: Abgabe 3 heisst auf dem Server 4.
+    static String tagName(int abgabe) {
+        if (abgabe == 3) {
+            return "bewertung-2";
+        }
+        if (abgabe == 4) {
+            return "bewertung-3";
+        }
+        return "bewertung-" + abgabe;
+    }
+
+    // Commit des Tags der Abgabe, sonst HEAD.
     static String commit(Path wurzel, int abgabe) throws Exception {
         try {
-            return git(wurzel, "rev-parse", "--short", "bewertung-" + abgabe + "^{commit}");
+            String tag = tagName(abgabe);
+            return git(wurzel, "rev-parse", "--short", tag + "^{commit}");
         } catch (GrillFehler keinTag) {
             return git(wurzel, "rev-parse", "--short", "HEAD");
         }
@@ -390,41 +403,66 @@ public class grill {
     }
 
     static Antwort get(String pfad, String pollGeheimnis) throws GrillFehler {
-        HttpRequest anfrage = HttpRequest.newBuilder(URI.create(basisUrl() + pfad))
-            .timeout(Duration.ofSeconds(20))
-            .header("X-Poll-Secret", pollGeheimnis)
-            .GET()
-            .build();
-        return senden(anfrage);
+        Map<String, String> kopfzeilen = new LinkedHashMap<>();
+        kopfzeilen.put("X-Poll-Secret", pollGeheimnis);
+        return senden("GET", pfad, kopfzeilen, null);
     }
 
     // token ist null beim Start (noch keiner da), sonst der Bearer-Token der Sitzung.
     static Antwort post(String pfad, String token, String json) throws GrillFehler {
-        HttpRequest.Builder anfrage = HttpRequest.newBuilder(URI.create(basisUrl() + pfad))
-            .timeout(Duration.ofSeconds(20))
-            .header("Content-Type", "application/json; charset=utf-8")
-            .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8));
+        Map<String, String> kopfzeilen = new LinkedHashMap<>();
+        kopfzeilen.put("Content-Type", "application/json; charset=utf-8");
         if (token != null) {
-            anfrage.header("Authorization", "Bearer " + token);
+            kopfzeilen.put("Authorization", "Bearer " + token);
         }
-        return senden(anfrage.build());
+        return senden("POST", pfad, kopfzeilen, json);
     }
 
     // Jeder 2xx-Status gilt als Erfolg; alles andere wird zu «FEHLER <CODE>: <Text>».
-    static Antwort senden(HttpRequest anfrage) throws GrillFehler {
-        HttpResponse<String> antwort;
+    // Bewusst HttpURLConnection statt java.net.http.HttpClient: HttpClient öffnet unter Windows intern
+    // eine Loopback-Verbindung, und die Sandbox der Claude-Desktop-App blockiert sie
+    // («Unable to establish loopback connection»). HttpURLConnection braucht nur die Verbindung zum Server.
+    static Antwort senden(String methode, String pfad, Map<String, String> kopfzeilen, String json) throws GrillFehler {
+        HttpURLConnection verbindung = null;
         try {
-            antwort = HttpClient.newHttpClient().send(anfrage, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            verbindung = (HttpURLConnection) URI.create(basisUrl() + pfad).toURL().openConnection();
+            verbindung.setRequestMethod(methode);
+            verbindung.setConnectTimeout(20_000);
+            verbindung.setReadTimeout(20_000);
+            for (Map.Entry<String, String> kopfzeile : kopfzeilen.entrySet()) {
+                verbindung.setRequestProperty(kopfzeile.getKey(), kopfzeile.getValue());
+            }
+            if (json != null) {
+                verbindung.setDoOutput(true);
+                try (OutputStream ausgabe = verbindung.getOutputStream()) {
+                    ausgabe.write(json.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            int status = verbindung.getResponseCode();
+            // Bei einem Fehlerstatus steht die Antwort im Fehlerstrom, sonst im normalen Strom.
+            InputStream eingabe;
+            if (status >= 400) {
+                eingabe = verbindung.getErrorStream();
+            } else {
+                eingabe = verbindung.getInputStream();
+            }
+            String body = "";
+            if (eingabe != null) {
+                try (InputStream strom = eingabe) {
+                    body = new String(strom.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+            if (status / 100 == 2) {
+                return new Antwort(status, body);
+            }
+            throw fehlerAus(status, body);
         } catch (IOException e) {
             throw new GrillFehler("NETZ", "Der Server ist nicht erreichbar, prüfe die Verbindung und versuche es erneut.");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new GrillFehler("NETZ", "Die Anfrage wurde unterbrochen.");
+        } finally {
+            if (verbindung != null) {
+                verbindung.disconnect();
+            }
         }
-        if (antwort.statusCode() / 100 == 2) {
-            return new Antwort(antwort.statusCode(), antwort.body());
-        }
-        throw fehlerAus(antwort.statusCode(), antwort.body());
     }
 
     // Macht aus einer Fehlerantwort den Fehler des Helfers. Jeder 5xx-Status (mit oder ohne JSON) ist
@@ -645,6 +683,11 @@ public class grill {
         Map<String, Object> fehler = new JsonLeser("{\"code\":\"LIMIT_REACHED\",\"message\":\"Du hast \\\"alle\\\" Läufe verbraucht\\u0021\"}").objekt();
         pruefe("LIMIT_REACHED".equals(fehler.get("code")), "Fehlercode lesen");
         pruefe("Du hast \"alle\" Läufe verbraucht!".equals(fehler.get("message")), "Fehlertext lesen");
+
+        pruefe(tagName(1).equals("bewertung-1"), "Abgabe 1 prüft den Tag bewertung-1");
+        pruefe(tagName(2).equals("bewertung-2"), "Abgabe 2 prüft den Tag bewertung-2");
+        pruefe(tagName(3).equals("bewertung-2"), "Abgabe 2.1 (Server: 3) prüft den Tag bewertung-2");
+        pruefe(tagName(4).equals("bewertung-3"), "Abgabe 3 (Server: 4) prüft den Tag bewertung-3");
 
         // Eintragsnummern: normal, Doppelter nach Fehlversuch, echte Lücke.
         pruefe(sprungMeldung(null, 1, 0) == null, "erste Nummer 1 ist normal");

@@ -34,6 +34,19 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- Spring JDBC fuer reines Lesen des Chat-Verlaufs aus PostgreSQL (nie Schreiben!) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- PostgreSQL JDBC Treiber -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Jackson fuer JSON inkl. ISO-8601 Zeitstempel -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

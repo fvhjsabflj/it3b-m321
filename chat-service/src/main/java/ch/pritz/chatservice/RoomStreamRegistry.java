@@ -3,6 +3,7 @@ package ch.pritz.chatservice;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -18,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Verwaltet alle aktiven SSE-Verbindungen und den begrenzten Nachrichten-Ringpuffer pro Raum.
  * Sorgt fuer strikte Raum-Isolation (S3), speicherleckfreies Aufraeumen bei Disconnect
- * und lueckenlose Nachlieferung bei Neuverbindung mit Last-Event-ID (S7).
+ * und lueckenlose Nachlieferung bei Neuverbindung mit Last-Event-ID (S7 / Abgabe 3 S5).
  */
 @Component
 public class RoomStreamRegistry {
@@ -27,14 +28,30 @@ public class RoomStreamRegistry {
 
     private final Map<UUID, RoomChannel> rooms = new ConcurrentHashMap<>();
     private final int maxHistorySize;
+    private final MessageHistoryRepository historyRepository;
 
     /**
-     * Erstellt die Raum-Verwaltung mit konfigurierbarer Groesse des Nachrichtenpuffers pro Raum.
+     * Erstellt die Raum-Verwaltung mit Ringpuffer und optionalem Datenbank-Lese-Fallback
+     * fuer Neuverbindungen nach einem Neustart des chat-service (Abgabe 3 S5).
+     *
+     * @param maxHistorySize    maximale Anzahl gespeicherter Nachrichten pro Raum im Arbeitsspeicher
+     * @param historyRepository Lese-Repository fuer PostgreSQL-Fallback (kann in Unit-Tests null sein)
+     */
+    @Autowired
+    public RoomStreamRegistry(
+            @Value("${live.history.max-size:2000}") int maxHistorySize,
+            MessageHistoryRepository historyRepository) {
+        this.maxHistorySize = maxHistorySize;
+        this.historyRepository = historyRepository;
+    }
+
+    /**
+     * Komfort-Konstruktor ohne Datenbank-Fallback fuer reine In-Memory-Tests.
      *
      * @param maxHistorySize maximale Anzahl gespeicherter Nachrichten pro Raum fuer Last-Event-ID
      */
-    public RoomStreamRegistry(@Value("${live.history.max-size:2000}") int maxHistorySize) {
-        this.maxHistorySize = maxHistorySize;
+    public RoomStreamRegistry(int maxHistorySize) {
+        this(maxHistorySize, null);
     }
 
     /**
@@ -66,12 +83,23 @@ public class RoomStreamRegistry {
 
         RoomChannel channel = getOrCreateRoomChannel(roomId);
         List<MessageDto> missedMessages;
+        boolean foundInMemory;
 
         // Atomar unter dem Raum-Lock: Session anmelden UND fehlende Nachrichten aus dem Puffer kopieren.
         // Netzwerk-I/O erfolgt bewusst erst NACH dem Verlassen des Locks.
         synchronized (channel) {
             channel.addSession(session);
+            foundInMemory = channel.containsMessageId(lastEventId);
             missedMessages = channel.findMessagesAfter(lastEventId);
+        }
+
+        // Nach einem Neustart des chat-service ist der RAM-Puffer leer:
+        // In diesem Fall pruefen wir fehlertolerant die Datenbank fuer Last-Event-ID (Abgabe 3 S5).
+        if (!foundInMemory && lastEventId != null && !lastEventId.isBlank() && historyRepository != null) {
+            UUID parsedLastId = parseUuidOrNull(lastEventId);
+            if (parsedLastId != null) {
+                missedMessages = historyRepository.findMessagesAfter(roomId, parsedLastId, maxHistorySize);
+            }
         }
 
         boolean active = session.initializeAndCatchUp(missedMessages, lastEventId);
@@ -136,6 +164,43 @@ public class RoomStreamRegistry {
         }
         synchronized (channel) {
             channel.removeSession(session);
+        }
+    }
+
+    /**
+     * Gibt die juengsten im Arbeitsspeicher gepufferten Nachrichten eines Raums zurueck.
+     * Wird von GET /api/messages genutzt, damit frisch gesendete Nachrichten auch innerhalb
+     * des 200-ms-Batch-Fensters sofort im Verlauf sichtbar sind.
+     *
+     * @param roomId die ID des Raums
+     * @param limit  maximale Anzahl Nachrichten
+     * @return Liste der juengsten Nachrichten (aelteste zuerst)
+     */
+    public List<MessageDto> getRecentMessages(UUID roomId, int limit) {
+        RoomChannel channel = rooms.get(roomId);
+        if (channel == null || limit <= 0) {
+            return new ArrayList<>();
+        }
+        synchronized (channel) {
+            return channel.copyRecentMessages(limit);
+        }
+    }
+
+    /**
+     * Parst einen String fehlertolerant als UUID.
+     *
+     * @param rawUuid moeglicher UUID-String
+     * @return die geparste UUID oder null bei ungueltigem Format
+     */
+    private UUID parseUuidOrNull(String rawUuid) {
+        if (rawUuid == null || rawUuid.isBlank()) {
+            return null;
+        }
+        try {
+            UUID parsed = UUID.fromString(rawUuid.trim());
+            return parsed;
+        } catch (IllegalArgumentException exception) {
+            return null;
         }
     }
 
@@ -271,6 +336,48 @@ public class RoomStreamRegistry {
             while (recentMessages.size() > maxSize) {
                 recentMessages.removeFirst();
             }
+        }
+
+        /**
+         * Prueft, ob eine bestimmte Nachrichten-ID im In-Memory-Ringpuffer vorhanden ist.
+         *
+         * @param messageIdText gesuchte ID als Text
+         * @return true, wenn die Nachricht im Puffer liegt
+         */
+        private boolean containsMessageId(String messageIdText) {
+            if (messageIdText == null || messageIdText.isBlank()) {
+                return false;
+            }
+            String expected = messageIdText.trim();
+            for (MessageDto bufferedMessage : recentMessages) {
+                if (bufferedMessage.getId() != null) {
+                    String current = bufferedMessage.getId().toString();
+                    if (current.equals(expected)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Kopiert die juengsten Nachrichten aus dem Ringpuffer in chronologischer Reihenfolge.
+         *
+         * @param limit maximale Anzahl zurueckgegebener Nachrichten
+         * @return Liste der juengsten Nachrichten (aelteste zuerst)
+         */
+        private List<MessageDto> copyRecentMessages(int limit) {
+            List<MessageDto> all = new ArrayList<>(recentMessages);
+            int total = all.size();
+            if (total <= limit) {
+                return all;
+            }
+            List<MessageDto> slice = new ArrayList<>(limit);
+            int startIndex = total - limit;
+            for (int index = startIndex; index < total; index++) {
+                slice.add(all.get(index));
+            }
+            return slice;
         }
 
         /**

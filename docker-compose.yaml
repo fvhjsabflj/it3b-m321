@@ -1,4 +1,18 @@
 services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      # Einziger nach aussen geoeffneter Port der gesamten Chat-App (PLANUNG.md 2.6, Abgabe 3 S1).
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on:
+      chat-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chat-net
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -64,6 +78,10 @@ services:
       context: .
       dockerfile: chat-service/Dockerfile
     environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chat}
+      POSTGRES_DB: ${POSTGRES_DB:-chat}
+      SPRING_DATASOURCE_HOST: postgres
       SPRING_RABBITMQ_HOST: ${SPRING_RABBITMQ_HOST:-rabbitmq}
       SPRING_RABBITMQ_PORT: ${SPRING_RABBITMQ_PORT:-5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
@@ -74,6 +92,11 @@ services:
       LIVE_HISTORY_SIZE: ${LIVE_HISTORY_SIZE:-2000}
     expose:
       - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/messages?roomId=11111111-1111-1111-1111-111111111111 >/dev/null 2>&1 || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
     depends_on:
       rabbitmq:
         condition: service_healthy
